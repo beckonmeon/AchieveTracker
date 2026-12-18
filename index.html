@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>KCD2 - Полный трекер 87 достижений</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    color: #e0e0e0;
+    padding: 20px;
+    min-height: 100vh;
+}
+.container { max-width: 1200px; margin: 0 auto; }
+h1 {
+    text-align: center;
+    color: #ffd700;
+    margin-bottom: 20px;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+    font-size: 28px;
+}
+
+/* ========== ИСПРАВЛЕННЫЙ WARNING BOX ========== */
+.warning-box {
+    background: linear-gradient(135deg, #8b0000 0%, #b22222 100%);
+    border: 3px solid #ff3333;
+    border-radius: 10px;
+    padding: 15px;
+    margin-bottom: 20px;
+    box-shadow: 0 0 20px rgba(255, 0, 0, 0.4);
+    position: sticky;
+    top: 10px;
+    z-index: 100;
+    max-height: 70px;
+    overflow: hidden;
+    transition: max-height 0.4s ease;
+}
+.warning-box.expanded {
+    max-height: 80vh; /* 80% высоты экрана */
+}
+.warning-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+}
+.warning-header h2 {
+    color: #fff;
+    font-size: 18px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-shadow: 1px 1px 2px #000;
+}
+.toggle-btn {
+    background: rgba(255, 255, 255, 0.2);
+    border: 2px solid #fff;
+    color: #fff;
+    padding: 5px 15px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.3s;
+    flex-shrink: 0;
+    margin-left: 10px;
+}
+.toggle-btn:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+/* КОНТЕНТ С ПРОКРУТКОЙ */
+.warning-content {
+    margin-top: 15px;
+    display: none;
+    max-height: calc(80vh - 100px);
+    overflow-y: auto;
+    padding-right: 10px;
+}
+.warning-box.expanded .warning-content {
+    display: block;
+}
+/* КРАСИВЫЙ СКРОЛЛБАР */
+.warning-content::-webkit-scrollbar {
+    width: 10px;
+}
+.warning-content::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 5px;
+}
+.warning-content::-webkit-scrollbar-thumb {
+    background: #ffd700;
+    border-radius: 5px;
+    border: 2px solid rgba(0, 0, 0, 0.3);
+}
+.warning-content::-webkit-scrollbar-thumb:hover {
+    background: #ffed4e;
+}
+/* Для Firefox */
+.warning-content {
+    scrollbar-width: thin;
+    scrollbar-color: #ffd700 rgba(0, 0, 0, 0.3);
+}
+
+.warning-item {
+    background: rgba(0, 0, 0, 0.4);
+    border-left: 4px solid #ffff00;
+    padding: 12px;
+    margin: 8px 0;
+    border-radius: 5px;
+}
+.warning-item strong {
+    color: #ffff00;
+    font-size: 15px;
+    display: block;
+    margin-bottom: 4px;
+}
+.warning-item p { color: #fff; line-height: 1.5; font-size: 13px; }
+.warning-item code {
+    background: #000;
+    color: #0f0;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-family: monospace;
+}
+/* ========== КОНЕЦ ИСПРАВЛЕНИЯ ========== */
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+    margin-bottom: 20px;
+}
+.stat-card {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    padding: 15px;
+    text-align: center;
+}
+.stat-number {
+    font-size: 28px;
+    font-weight: bold;
+    color: #ffd700;
+}
+.stat-label { color: #b0b0b0; margin-top: 5px; font-size: 13px; }
+
+.progress-container {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    padding: 15px;
+    margin-bottom: 20px;
+}
+.progress-bar {
+    width: 100%;
+    height: 25px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-top: 10px;
+}
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #4CAF50 0%, #8BC34A 100%);
+    transition: width 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+.filters {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 20px;
+}
+.filter-buttons {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.filter-btn {
+    background: rgba(255, 255, 255, 0.1);
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.3s;
+}
+.filter-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+.filter-btn.active {
+    background: #ffd700;
+    color: #000;
+    border-color: #ffd700;
+}
+
+.category {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 15px;
+}
+.category h3 {
+    color: #ffd700;
+    margin-bottom: 12px;
+    font-size: 18px;
+    border-bottom: 2px solid #ffd700;
+    padding-bottom: 8px;
+}
+.achievement {
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 6px;
+    padding: 12px;
+    margin: 8px 0;
+    display: flex;
+    align-items: flex-start;
+    transition: all 0.3s ease;
+    border-left: 4px solid transparent;
+}
+.achievement:hover {
+    background: rgba(0, 0, 0, 0.5);
+    transform: translateX(3px);
+}
+.achievement.completed {
+    background: rgba(76, 175, 80, 0.2);
+    border-left-color: #4CAF50;
+}
+.achievement.missable { border-left-color: #ff6b6b; }
+.achievement.requires-save { border-left-color: #ffa500; }
+
+.achievement input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    margin-right: 12px;
+    cursor: pointer;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+.achievement-content { flex: 1; }
+.achievement-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+}
+.achievement-name {
+    font-size: 16px;
+    font-weight: bold;
+    color: #fff;
+}
+.achievement.completed .achievement-name {
+    color: #4CAF50;
+    text-decoration: line-through;
+}
+.timing-badge {
+    background: rgba(255, 255, 255, 0.1);
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    color: #ffd700;
+    white-space: nowrap;
+}
+.achievement-desc {
+    color: #b0b0b0;
+    font-size: 13px;
+    line-height: 1.4;
+    margin-bottom: 5px;
+}
+.achievement-warning {
+    color: #ff6b6b;
+    font-size: 12px;
+    font-style: italic;
+    font-weight: bold;
+    margin-bottom: 3px;
+}
+.achievement-save {
+    color: #ffa500;
+    font-size: 11px;
+    margin-top: 3px;
+}
+
+.controls { text-align: center; margin: 20px 0; }
+.btn {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    border: none;
+    padding: 10px 25px;
+    border-radius: 20px;
+    font-size: 14px;
+    cursor: pointer;
+    margin: 5px;
+    transition: all 0.3s ease;
+}
+.btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+}
+.btn-danger { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>🏆 Kingdom Come: Deliverance II — Полный трекер 87 достижений</h1>
+    
+    <div class="warning-box" id="warningBox">
+        <div class="warning-header" onclick="toggleWarning()">
+            <h2>⚠️ КРИТИЧЕСКИ ВАЖНО — НАЖМИ ЧТОБЫ РАЗВЕРНУТЬ</h2>
+            <button class="toggle-btn" id="toggleBtn">▼ Развернуть</button>
+        </div>
+        <div class="warning-content">
+            <div class="warning-item">
+                <strong>🥩 «ПОСТ» — НЕЛЬЗЯ МЯСО И УБИВАТЬ ЖИВОТНЫХ (ВЕСЬ ИГРОВОЙ ПЕРИОД!)</strong>
+                <p>
+                    <strong style="color:#ff4444">КАТЕГОРИЧЕСКИ НЕЛЬЗЯ:</strong> Есть мясо (свинина, говядина, курица, дичь, колбаса), убивать ЛЮБЫХ животных (волков, кабанов, оленей, зайцев).<br>
+                    <strong style="color:#44ff44">МОЖНО:</strong> Хлеб, сыр, овощи, фрукты, рыбу (рыба НЕ считается мясом).<br>
+                    <strong style="color:#ffff00">ЕСЛИ НАПАДАЕТ ЖИВОТНОЕ:</strong> Беги! Или бей кулаками (кулаки не засчитываются как убийство).<br>
+                    <strong style="color:#ff4444">СОХРАНЕНИЕ:</strong> Делай сейв ПЕРЕД КАЖДЫМ приёмом пищи! Имя: <code>ПЕРЕД_ЕДОЙ</code>
+                </p>
+            </div>
+            
+            <div class="warning-item">
+                <strong>⚔️ «МАСТЕР СРЕДИ МАСТЕРОВ» — ТОЧКА НЕВОЗВРАТА В ГЛАВЕ 22</strong>
+                <p>
+                    <strong style="color:#ff4444">КРИТИЧЕСКИЙ МОМЕНТ:</strong> ДО квеста 22 «Логово льва» (Лисье логово).<br>
+                    <strong style="color:#ff4444">ПОСЛЕ ЭТОГО:</strong> Завиша из Гарбува станет недоступен НАВСЕГДА.<br>
+                    <strong style="color:#44ff44">СОХРАНЕНИЕ:</strong> Сделай сейв в начале главы 15: <code>ПЕРЕД_ГЛАВОЙ_15_ЗАВИША</code><br>
+                    <strong style="color:#ffff00">ЧТО ДЕЛАТЬ:</strong> Встреть Ежка из Гологлава (быстрые переходы), подготовь 3 типа оружия + яд «Погибель».
+                </p>
+            </div>
+            
+            <div class="warning-item">
+                <strong>💔 «ЛУЧШАЯ СВАХА» — КВЕСТ НА ВРЕМЯ В ГЛАВЕ 15</strong>
+                <p>
+                    <strong style="color:#ff4444">КРИТИЧЕСКИЙ МОМЕНТ:</strong> Глава 15, квест «Тише, душа моя...» в Мышковицах.<br>
+                    <strong style="color:#ff4444">ЕСЛИ ПРОПУСТИЛ:</strong> Викторка исчезнет, ачивка уйдет навсегда.<br>
+                    <strong style="color:#44ff44">СОХРАНЕНИЕ:</strong> Сделай сейв ПЕРЕД началом квеста: <code>ПЕРЕД_СВАХОЙ</code><br>
+                    <strong style="color:#ffff00">ЧТО ДЕЛАТЬ:</strong> Делай СРАЗУ после получения! Не откладывай!
+                </p>
+            </div>
+            
+            <div class="warning-item">
+                <strong>🚩 «ПОД КОРИЧНЕВЫМ ФЛАГОМ» — НОЧНОЙ NPC</strong>
+                <p>
+                    <strong style="color:#ff4444">КРИТИЧЕСКИЙ МОМЕНТ:</strong> Цепочка «Горняцкое горе» → «Полосатые Антеки» в Кутна-Горе.<br>
+                    <strong style="color:#ffff00">ВАЖНО:</strong> Десятник Влах доступен ТОЛЬКО ночью (20:00–23:00) в корчме «Вороной Жеребец».<br>
+                    <strong style="color:#44ff44">СОХРАНЕНИЕ:</strong> Сделай сейв перед встречей: <code>ПЕРЕД_ВЛАХОМ</code>
+                </p>
+            </div>
+            
+            <div class="warning-item">
+                <strong>💾 ПРАВИЛО СОХРАНЕНИЙ — ЗОЛОТОЕ</strong>
+                <p>
+                    <strong style="color:#44ff44">ВСЕГДА ДЕЛАЙ РУЧНОЙ СЕЙВ ПЕРЕД:</strong><br>
+                    • Любым диалогом с новым NPC, который дает задание<br>
+                    • Началом мини-игры или крафта<br>
+                    • Точками невозврата (игра предупреждает)<br>
+                    • Критическими выборами в диалогах<br>
+                    • Приёмом пищи (для ачивки «Пост»)<br>
+                    <strong style="color:#ffff00">ИМЕНА СЕЙВОВ:</strong> Используй понятные имена (<code>ПЕРЕД_ЗАВИШЕЙ</code>, <code>ПЕРЕД_ФИНАЛОМ</code> и т.д.)
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="stats">
+        <div class="stat-card">
+            <div class="stat-number" id="completedCount">0</div>
+            <div class="stat-label">Выполнено</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="totalCount">0</div>
+            <div class="stat-label">Всего</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="percentage">0%</div>
+            <div class="stat-label">Прогресс</div>
+        </div>
+    </div>
+    
+    <div class="progress-container">
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill">0%</div>
+        </div>
+    </div>
+    
+    <div class="filters">
+        <div class="filter-buttons">
+            <button class="filter-btn active" onclick="filterAchievements('all')">📋 Все (87)</button>
+            <button class="filter-btn" onclick="filterAchievements('early')">🟢 Начало (1-12)</button>
+            <button class="filter-btn" onclick="filterAchievements('mid')">🟠 Середина (15-23)</button>
+            <button class="filter-btn" onclick="filterAchievements('late')">🔴 Поздняя (25-30)</button>
+            <button class="filter-btn" onclick="filterAchievements('endgame')">🟣 Финал</button>
+            <button class="filter-btn" onclick="filterAchievements('dlc')">🎮 DLC</button>
+            <button class="filter-btn" onclick="filterAchievements('missable')">⚠️ Пропускаемые</button>
+            <button class="filter-btn" onclick="filterAchievements('pending')">⏳ Невыполненные</button>
+        </div>
+    </div>
+    
+	<div class="controls">
+		<button class="btn" onclick="exportProgress()">📥 Экспорт</button>
+		<button class="btn" onclick="importProgress()">📤 Импорт</button>
+		<button class="btn" onclick="syncFromSteam()" style="background: linear-gradient(135deg, #1b2838 0%, #2a475e 100%);">🔄 Синхронизация с Steam</button>
+		<button class="btn btn-danger" onclick="resetProgress()">🗑️ Сброс</button>
+		<div id="syncStatus" style="margin-top: 10px; color: #b0b0b0; font-size: 12px;">
+			<!-- LAST_SYNC --> Последняя синхронизация: никогда <!-- /LAST_SYNC -->
+		</div>
+	</div>
+    
+    <div id="checklist"></div>
+</div>
+
+<script>
+const achievements = [
+	{
+		category: "🚨 КРИТИЧЕСКИ ПРОПУСКАЕМЫЕ (СДЕЛАТЬ В ПЕРВУЮ ОЧЕРЕДЬ!)",
+		items: [
+			{ id: "best_matchmaker", name: "Лучшая сваха", timing: "Глава 15", phase: "mid", desc: "Квест «Тише, душа моя...» в Мышковицах. Отнести Викторку к ее возлюбленному.", warning: "⚠️ ДЕЛАТЬ СРАЗУ! Квест на время!", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ квеста «Тише, душа моя...» (когда жена кузнеца Марта попросит сделать подковы)", missable: true },
+			{ id: "master_masters", name: "Мастер среди мастеров", timing: "ДО главы 22", phase: "mid", desc: "Победить Завишу в 3 дисциплинах. Встреть Ежка из Гологлава (быстрые переходы).", warning: "⚠️ ПОСЛЕ 22-ГО КВЕСТА НАВСЕГДА!", save_point: "💾 Сохрани ПЕРЕД ВСТРЕЧЕЙ с Ежком из Гологлава (случайная встреча при быстром переходе)", missable: true },
+			{ id: "brown_flag", name: "Под коричневым флагом", timing: "Глава 15-17", phase: "mid", desc: "Цепочка «Горняцкое горе» → «Полосатые Антеки». Десятник Влах ночью (20:00-23:00).", warning: "⚠️ Ночной NPC!", save_point: "💾 Сохрани ПЕРЕД РАЗГОВОРОМ с десятником Влахом в корчме «Вороной Жеребец» (ночью 20:00-23:00)", missable: true },
+			{ id: "bell_voice", name: "Голос колокола", timing: "Глава 15+", phase: "mid", desc: "Пожертвовать 2000 грошей в Стара-Кутне, ждать 3 дня, прийти в 12:00.", save_point: "💾 Сохрани СРАЗУ ПОСЛЕ пожертвования 2000 грошей на колокол в Стара-Кутне", missable: true }
+		]
+	},
+    {
+    category: "📖 СЮЖЕТНЫЕ — НАЧАЛО ИГРЫ (Главы 1-12)",
+		items: [
+			{ id: "prologue_end", name: "Добром это не кончится", timing: "Пролог (3 часа)", phase: "early", desc: "Пройти 3-часовой пролог.", save_point: "💾 Автоматически (не требует сохранения)" },
+			{ id: "deja_vu", name: "Дежавю", timing: "Пролог", phase: "early", desc: "Победить Птачека на тренировке. Выбери «Драться за 200 грошей».", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ поединка с Птачеком (когда он предложит драться на деньги)" },
+			{ id: "word_of_knight", name: "Слово рыцаря", timing: "Глава 5", phase: "early", desc: "Вернуться к травнице Божене и отдать ей 150 грошей долга.", save_point: "💾 Сохрани ПЕРЕД РАЗГОВОРОМ с травницей Боженей (когда вернёшь ей 150 грошей)" },
+			{ id: "old_friend", name: "Старый друг", timing: "Пролог", phase: "early", desc: "Найти и спасти коня Сивку.", save_point: "💾 Сохрани ПЕРЕД ПОИСКОМ Сивки (когда узнаешь, где он)" },
+			{ id: "best_friend", name: "Лучший друг человека", timing: "После пролога", phase: "early", desc: "Найти и спасти Барбоса (собаку).", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ квеста по поиску Барбоса" },
+			{ id: "truce", name: "Перемирие", timing: "Глава 5+", phase: "early", desc: "Помочь помириться деревням Тахов и Желеев. Квест «Мыши» и «Битва лягушек и мышей».", save_point: "💾 Сохрани ПЕРЕД РАЗГОВОРОМ с рихтаржем Дроздом в Тросковице (когда попросишь дать почитать летопись)" },
+			{ id: "old_raven", name: "Старый ворон", timing: "Глава 7", phase: "early", desc: "Найти пана Небакова в тюрьме. Укради ключ у стражника, поговори с пленником в красном.", save_point: "💾 Сохрани ПЕРЕД ВХОДОМ в тюрьму Небакова (после того как украдёшь ключ у стражника)" },
+			{ id: "silence_gold", name: "Молчание – золото", timing: "Глава 8", phase: "early", desc: "Не выдать Семина при допросе. Ответ: «Я ни о чем таком не знаю».", warning: "⚠️ Важный выбор!", save_point: "💾 Сохрани ПЕРЕД ДОПРОСОМ пленника (когда пан Отто спросит о подозрительном)", missable: true },
+			{ id: "stone_head", name: "Камнем по голове", timing: "Глава 11", phase: "early", desc: "Убить врага камнем со стены во время обороны.", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ обороны замка (когда появится маркер «Отбить атаку на ворота!»)" },
+			{ id: "revenge", name: "Месть", timing: "Глава 12", phase: "early", desc: "Принять дуэль и убить Иштвана.", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ дуэли с Иштваном (когда он вызовет тебя)" },
+			{ id: "reforge", name: "Перековка", timing: "После главы 11", phase: "mid", desc: "Перековать меч Радзига Кобылы у кузнеца в Кутна-Горе.", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ перековки меча (когда подойдёшь к наковальне)" },
+			{ id: "new_horizons", name: "Новые горизонты", timing: "Глава 12", phase: "mid", desc: "Добро пожаловать в кутногорский край! (Автоматически после главы 12).", save_point: "💾 Автоматически (не требует сохранения)" },
+			{ id: "bird_in_hand", name: "Синица в руке", timing: "Глава 6", phase: "early", desc: "Спасти Птачека от виселицы. Оглуши священника, укради ключ у стражника.", save_point: "💾 Сохрани ПЕРЕД ВХОДОМ в кабинет лекаря (после того как оглушишь священника)" }
+		]
+	},
+    {
+		category: "📖 СЮЖЕТНЫЕ — СЕРЕДИНА ИГРЫ (Главы 15-23)",
+		items: [
+			{ id: "dirty_seven", name: "Грязная семерка", timing: "Глава 17", phase: "mid", desc: "Найти всех 5 соратников Сухого Черта. Поговори с Кубенкой для наводок.", save_point: "💾 Сохрани ПЕРЕД РАЗГОВОРОМ с Кубенкой (когда спросишь, кого и где искать)" },
+			{ id: "kutna_stories", name: "Истории из Кутна-Горы", timing: "Глава 18", phase: "mid", desc: "Помочь Розе закончить книгу. Найти книгу в башне Малешова.", save_point: "💾 Сохрани ПЕРЕД ВХОДОМ в башню Малешова (когда пойдёшь за книгой на второй этаж)" },
+			{ id: "die_not_now", name: "Умри, но не сейчас", timing: "Глава 20", phase: "mid", desc: "Защитить брата Кристофера в квесте «Пир». Держись рядом с ним.", warning: "⚠️ Не дай ему умереть!", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ защиты брата (когда спустишься в подвал за вином)" },
+			{ id: "hydra_heads", name: "Головы гидры", timing: "Глава 22", phase: "late", desc: "Подставить Грозава на суде, убить всех 3 командиров. Строго по скрипту диалога!", warning: "⚠️ Строго по скрипту!", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ суда (утром, когда будут судить Мусу)", missable: true },
+			{ id: "no_good_deed", name: "Ни одно доброе дело...", timing: "Глава 23", phase: "late", desc: "Спасти Малешов, не сжигая деревню. Откажи Черту, открой ворота.", warning: "⚠️ Выбери мирное решение!", save_point: "💾 Сохрани ПЕРЕД ВЫБОРОМ сжечь деревню или нет (когда Сухой Черт предложит поджог)", missable: true },
+			{ id: "noon_strike", name: "Ровно в полдень", timing: "Глава 23", phase: "late", desc: "Застрелить из ручницы врага с огнестрельным оружием.", save_point: "💾 Сохрани ПЕРЕД ШТУРМОМ башни (когда подойдёшь к проёму с арбалетчиком и врагом с ручницей)" },
+			{ id: "powder_plot", name: "Пороховой заговор", timing: "Глава 16-17", phase: "mid", desc: "Цепочка «Пир для нищих» → «Воровская тайнопись» → «Искра». Взорвать бочонок.", save_point: "💾 Сохрани ПЕРЕД РАЗГОВОРОМ с Голиафом в лагере (когда нужно будет отказаться и побить его)" }
+		]
+	},
+	{
+		category: "📖 СЮЖЕТНЫЕ — ФИНАЛ (Главы 25-30)",
+		items: [
+			{ id: "true_cardinal", name: "Настоящий кардинал", timing: "Глава 25", phase: "late", desc: "Пройти церковный совет по скрипту (игра за Богута).", warning: "⚠️ Строго по скрипту!", save_point: "💾 Сохрани ПЕРЕД ВХОДОМ во дворец на церковный совет (играя за Богута)", missable: true },
+			{ id: "martyr", name: "Мученик", timing: "Глава 24", phase: "late", desc: "Помочь легату стать мучеником. Завершить квест «Oratores».", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ квеста «Oratores» (когда войдёшь во дворец)" },
+			{ id: "face_to_face", name: "Лицом к лицу", timing: "Глава 30", phase: "endgame", desc: "Встретить Маркварта в таверне. Надень маскировку.", save_point: "💾 Сохрани ПЕРЕД ВХОДОМ в таверну, где сидит Маркварт (после того как наденешь маскировку)" },
+			{ id: "the_end", name: "Конец", timing: "Финал", phase: "endgame", desc: "Пройти основной сюжет до титров.", save_point: "💾 Сохрани ПЕРЕД ФИНАЛЬНОЙ миссией (точка невозврата)" },
+			{ id: "seen_it_all", name: "Довелось, повидал", timing: "Глава 20+", phase: "late", desc: "Пройти большую часть игры (автоматически).", save_point: "💾 Автоматически (не требует сохранения)" }
+		]
+	},
+    {
+		category: "🌍 СВОБОДНЫЙ МИР / ГРИНД (В ЛЮБОЙ МОМЕНТ)",
+		items: [
+			{ id: "lent", name: "ПОСТ (Lent)", timing: "ВЕСЬ ИГРОВОЙ ПЕРИОД", phase: "early", desc: "НЕ есть мясо и НЕ убивать животных. Рыба можно!", warning: "⚠️ ВЕСЬ ИГРОВОЙ ПЕРИОД! Сохраняйся перед едой!", save_point: "💾 Сохрани ПЕРЕД КАЖДЫМ приёмом пищи (проверь, что в еде нет мяса)", missable: true },
+			{ id: "bohemian_sniper", name: "Богемский снайпер", timing: "Любой момент", phase: "early", desc: "Убить врага выстрелом в голову из арбалета с большого расстояния.", save_point: "💾 Сохрани ПЕРЕД ВЫСТРЕЛОМ из арбалета (когда прицелишься в голову разбойника)" },
+			{ id: "overkill_rabbits", name: "Из пушки по кроликам", timing: "Любой момент", phase: "early", desc: "Убить кролика выстрелом из огнестрельного оружия.", save_point: "💾 Сохрани ПЕРЕД ВЫСТРЕЛОМ из ручницы/пищали (когда прицелишься в кролика)" },
+			{ id: "clever_fight", name: "Хитроумная драка", timing: "Любой момент", phase: "early", desc: "Убить врага связкой ударов (комбо влево-вправо-влево).", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ боя (когда увидишь врага)" },
+			{ id: "lights_out", name: "Тушите свет", timing: "Любой момент", phase: "early", desc: "Перерезать горло врагу, который тебя искал (L2 + R2).", save_point: "💾 Сохрани ПЕРЕД ЗАСАДОЙ (когда враг начнёт тебя искать и появится белый зайчик)" },
+			{ id: "first_shooter", name: "Первый из стрелков", timing: "Любой момент", phase: "early", desc: "4 заряженные ручницы на поясе одновременно.", save_point: "💾 Сохрани ПЕРЕД НАДЕВАНИЕМ ручниц (после покупки 4 ручниц у Пушкаря Прокола)" },
+			{ id: "penitent", name: "Кающийся", timing: "После главы 6", phase: "mid", desc: "Совершить покаянное паломничество. Найди священника.", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ молитвы (когда подойдёшь к святилищу)" },
+			{ id: "money_flows", name: "Гроши должны течь", timing: "Любой момент", phase: "early", desc: "Потратить 10 000 грошей за одну транзакцию.", save_point: "💾 Сохрани ПЕРЕД ПОКУПКОЙ у кузнеца (когда будешь тратить 10 000+ грошей за раз)" },
+			{ id: "god_took", name: "Бог и взял", timing: "Любой момент", phase: "early", desc: "Выплатить штрафов на 10 000 грошей в сумме.", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ резни (когда будешь убивать мирных и сдаваться страже)" },
+			{ id: "escape_noose", name: "Выскользнуть из петли", timing: "Любой момент", phase: "early", desc: "Отбрехаться от казни при 30+ красноречия.", save_point: "💾 Сохрани ПЕРЕД ПРОВЕРКОЙ красноречия (когда стража схватит тебя после убийства)" },
+			{ id: "nimble_fingers", name: "Ловкие пальцы", timing: "Любой момент", phase: "early", desc: "Взломать самый сложный замок («очень сложный»)." },
+			{ id: "my_shoes", name: "Мои башмаки!", timing: "Любой момент", phase: "early", desc: "Опьянеть до отключки и потерять башмаки.", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ пьянки (когда снимешь одежду и оставишь только башмаки)" },
+			{ id: "no_defense", name: "Без защиты", timing: "Любой момент", phase: "early", desc: "Сломать вражеский щит тяжелым оружием (молот).", save_point: "💾 Сохрани ПЕРЕД УДАРОМ молотом по щиту (когда найдёшь стражника со щитом)" },
+			{ id: "amazing_shooter", name: "Удивительный стрелок", timing: "Глава 15+", phase: "mid", desc: "Выиграть состязание рудокопов по стрельбе без промахов.", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ состязания (когда поговоришь с Кубенкой о стрельбе)" },
+			{ id: "under_pressure", name: "Под давлением", timing: "Любой момент", phase: "early", desc: "Победить 3 врагов с дебаффом «Кровотечение».", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ боя (когда получишь дебафф «Кровотечение»)" },
+			{ id: "handyman", name: "Мастер на все руки", timing: "Любой момент", phase: "early", desc: "Пройти все 7 мини-игр (кости, заточка, взлом, алхимия, воровство, кузница, лук)." },
+			{ id: "shiny_thing", name: "Блестяшка", timing: "Глава 5", phase: "early", desc: "Выиграть золотую бляху в кости на свадьбе. Выиграй 3 медные бляхи сначала.", save_point: "💾 Сохрани ПЕРЕД ИГРОЙ в кости с Дроздом (после того как выиграешь 3 медные бляхи)" },
+			{ id: "bang_bang", name: "Ик-ик-бум", timing: "Глава 5", phase: "early", desc: "Сделать порох в пьяном виде. Напейся до отключки у алхимического стола.", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ варки пороха (когда напьёшься и подойдёшь к алхимическому столу)" },
+			{ id: "weapon_choice", name: "Оружие на выбор", timing: "Любой момент", phase: "early", desc: "Убить врагов всеми 16 типами оружия.", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ резни (когда подготовишь все 16 типов оружия)" },
+			{ id: "indy_unstoppable", name: "Индро Неудержимый", timing: "Любой момент", phase: "mid", desc: "Одолеть лучшего из бойцов в округе. Цепочка боёв на мельнице и в Желееве.", save_point: "💾 Сохрани ПЕРЕД ПЕРВЫМ боем на мельнице (когда вызовешь Батрака Еника)" }
+		]
+	},
+    {
+		category: "⚒️ DLC «НАСЛЕДИЕ КУЗНИЦЫ» (10 достижений)",
+		items: [
+			{ id: "martin_legacy", name: "Наследие Мартина", timing: "DLC квест", phase: "dlc", desc: "Починить астрономические часы на ратуше Кутна-Горы.", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ починки часов (когда подойдёшь к механизму на ратуше)" },
+			{ id: "guild_master", name: "Мастер Гильдии кузнецов", timing: "DLC квест", phase: "dlc", desc: "Пройти испытание и стать мастером гильдии кузнецов.", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ экзамена у мастера гильдии (когда примешь вызов на испытание)", warning: "⚠️ Подготовь лучшее снаряжение!", missable: true },
+			{ id: "home_sweet_home", name: "Дом, милый дом", timing: "DLC квест", phase: "dlc", desc: "Полностью восстановить свою кузню.", save_point: "💾 Сохрани ПЕРЕД ПОКУПКОЙ последнего улучшения кузни (когда останутся последние улучшения)" },
+			{ id: "pioneer", name: "Первопроходец", timing: "DLC квест", phase: "dlc", desc: "Помощники выковали все 8 видов оружия и доспехов.", warning: "⚠️ Собери 8 чертежей!", save_point: "💾 Сохрани ПЕРЕД ПЕРЕДАЧЕЙ последнего чертежа подмастерью (когда останется 1-2 чертежа)", missable: true },
+			{ id: "nevermore", name: "Nevermore", timing: "DLC квест", phase: "dlc", desc: "Приобрести ученого ворона.", save_point: "💾 Сохрани ПЕРЕД ПОКУПКОЙ ворона у торговца (когда найдёшь его в продаже)" },
+			{ id: "race_leech", name: "Наперегонки с Пиявкой", timing: "DLC квест", phase: "dlc", desc: "Обскакать стражника Пиявку.", warning: "⚠️ Выбери ставку 500 грошей и скачку!", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ скачки с Пиявкой (когда предложишь пари Станде Мухе)", missable: true },
+			{ id: "two_brothers", name: "Два брата", timing: "DLC квест", phase: "dlc", desc: "Разрешить спор между Коняшем и Вороном без кровопролития.", warning: "⚠️ Сначала узнай о Коняше у рихтаржа Кутна-Горы!", save_point: "💾 Сохрани ПЕРЕД ВСТРЕЧЕЙ с Коняшем в его лагере (после разговора с рихтаржем)", missable: true },
+			{ id: "tailor_dream", name: "Мечта Дерюжника", timing: "DLC квест", phase: "dlc", desc: "Не дать завистникам сгубить мечту Дерюжника.", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ квеста у Дерюжника (когда возьмёшь особый заказ в линии «Грешники из Кутна-Горы»)" },
+			{ id: "passive_partner", name: "Пассивный партнер", timing: "DLC квест", phase: "dlc", desc: "Передать улики без кровопролития.", warning: "⚠️ Никого не убивай! Только оглушение!", save_point: "💾 Сохрани ПЕРЕД ВХОДОМ в подземелье (когда возьмёшь расследование у Клауса Айхнера)", missable: true },
+			{ id: "sorcerer_riddle", name: "Загадка чернокнижника", timing: "DLC квест", phase: "dlc", desc: "Разгадать загадку исчезнувшего алхимика.", save_point: "💾 Сохрани ПЕРЕД ВЗЛОМОМ двери в корчме (когда поднимешься на второй этаж корчмы к западу от Кутна-Горы)" }
+		]
+	},
+    {
+		category: "🎨 DLC «ШТРИХИ СМЕРТИ» (11 достижений)",
+		items: [
+			{ id: "masterpiece", name: "Шедевр", timing: "После DLC", phase: "dlc", desc: "Пройти дополнение «Штрихи смерти».", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ DLC (когда активируешь первое задание «Штрихов смерти»)" },
+			{ id: "confessor", name: "Исповедник", timing: "DLC квест", phase: "dlc", desc: "Художник рассказал всё на духу.", save_point: "💾 Сохрани ПЕРЕД РАЗГОВОРОМ с художником на исповеди (когда он начнёт рассказывать о себе)" },
+			{ id: "art_supplies", name: "Для искусства ничего не жалко", timing: "DLC квест", phase: "dlc", desc: "Дать художнику лекарство наивысшего качества.", warning: "⚠️ Только лекарство высшего качества!", save_point: "💾 Сохрани ПЕРЕД ПЕРЕДАЧЕЙ лекарства художнику (когда сваришь зелье наивысшего качества)", missable: true },
+			{ id: "skull_head", name: "Череп – всему голова", timing: "DLC квест", phase: "dlc", desc: "Череп упокоился там, где полагается.", save_point: "💾 Сохрани ПЕРЕД ЗАХОРОНЕНИЕМ черепа (когда понесёшь череп на нужное место)" },
+			{ id: "laughter_tears", name: "Кому смех, а кому и слезы", timing: "DLC квест", phase: "dlc", desc: "Штяглав понял, что шутить не стоит.", save_point: "💾 Сохрани ПЕРЕД РАЗГОВОРОМ со Штяглавом (когда он пошутит не к месту)" },
+			{ id: "curiosity_kills", name: "Любопытство до добра не доводит", timing: "DLC квест", phase: "dlc", desc: "Либор не болтался бы в петле.", warning: "⚠️ Не суй нос куда не следует!", save_point: "💾 Сохрани ПЕРЕД РАЗГОВОРОМ с Либором (когда он попросит о чём-то подозрительном)", missable: true },
+			{ id: "painted", name: "Расписано", timing: "DLC квест", phase: "dlc", desc: "Перекрасить стену в квесте «Запятнанная честь».", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ покраски стены (когда купишь краску и подойдёшь к стене)" },
+			{ id: "poetic_soul", name: "Поэтическое нутро", timing: "DLC квест", phase: "dlc", desc: "Каждая строчка – произведение искусства.", save_point: "💾 Сохрани ПЕРЕД НАПИСАНИЕМ стихов (когда будешь сочинять строки)" },
+			{ id: "revenge_not_solution", name: "Месть – это не решение", timing: "DLC квест", phase: "dlc", desc: "Не убивать Буркхарда.", warning: "⚠️ Выбери мирное решение!", save_point: "💾 Сохрани ПЕРЕД ВЫБОРОМ убить Буркхарда или пощадить (когда найдёшь его)", missable: true },
+			{ id: "czech_graffiti", name: "Чешское граффити", timing: "DLC квест", phase: "dlc", desc: "Расписать щит каждого типа.", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ росписи щитов (когда соберёшь все типы щитов)" },
+			{ id: "rise_bohemia", name: "Вставай, земля Богемская!", timing: "DLC квест", phase: "dlc", desc: "Создать прототип будущего государственного символа Чехии.", save_point: "💾 Сохрани ПЕРЕД СОЗДАНИЕМ символа (когда будешь рисовать прототип герба)" }
+		]
+	},
+		{
+		category: "⛪ DLC «MYSTERIA ECCLESIAE» (9 достижений)",
+		items: [
+			{ id: "fresh_air", name: "Свежий воздух", timing: "После DLC", phase: "dlc", desc: "Пройти дополнение 3.", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ DLC (когда отправишься в монастырь)" },
+			{ id: "sacred_relic", name: "Священная реликвия", timing: "DLC квест", phase: "dlc", desc: "Найти священную реликвию.", save_point: "💾 Сохрани ПЕРЕД ПОИСКОМ реликвии (когда узнаешь о её местонахождении)" },
+			{ id: "better_safe", name: "Береженого Бог бережет", timing: "DLC квест", phase: "dlc", desc: "Сделать себе чумную маску.", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ крафта чумной маски (когда соберёшь все ингредиенты)" },
+			{ id: "benefactor", name: "Благодетель", timing: "DLC квест", phase: "dlc", desc: "Помочь обитателям монастыря.", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ помощи обитателям (когда возьмёшь первое задание от монастыря)" },
+			{ id: "quiet_mouse", name: "Тихий как церковная мышь", timing: "DLC квест", phase: "dlc", desc: "Рыцари ни разу не отвели тебя в лечебницу.", warning: "⚠️ Не попадайся рыцарям на глаза!", save_point: "💾 Сохрани ПЕРЕД ВХОДОМ на территорию монастыря (в начале DLC)", missable: true },
+			{ id: "furry_betrayal", name: "Пушистая измена", timing: "DLC квест", phase: "dlc", desc: "Несколько раз пообщаться с кошкой.", save_point: "💾 Сохрани ПЕРЕД ПЕРВЫМ общением с кошкой (когда увидишь её в монастыре)" },
+			{ id: "survivor", name: "Выживший", timing: "DLC квест", phase: "dlc", desc: "Выслушать все шутки брата Войцеха и выжить.", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ разговора с братом Войцехом (когда он начнёт шутить)" },
+			{ id: "stop_licking", name: "Хватит это лизать!", timing: "DLC квест", phase: "dlc", desc: "Попробовать муку из волос мертвого человека.", save_point: "💾 Сохрани ПЕРЕД УПОТРЕБЛЕНИЕМ муки (когда найдёшь её и будешь пробовать)" },
+			{ id: "ostracophobia", name: "Остраконофобия", timing: "DLC квест", phase: "dlc", desc: "Тебя защипали до смерти раки.", save_point: "💾 Сохрани ПЕРЕД ВСТРЕЧЕЙ с раками (когда пойдёшь в воду, где они обитают)" }
+		]
+	},
+	{
+		category: "🐎 DLC «СКАЧКИ» (2 достижения)",
+		items: [
+			{ id: "flagellum_dei", name: "Flagellum Dei", timing: "Любой момент", phase: "dlc", desc: "Набрать 150 очков в стрельбе из лука с лошади.", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ состязания (когда сядешь на лошадь и подготовишь лук)" },
+			{ id: "bones_dlc", name: "Кости", timing: "Любой момент", phase: "dlc", desc: "Помочь палачу, живодеру и сторожу костницы.", save_point: "💾 Сохрани ПЕРЕД НАЧАЛОМ квеста (когда возьмёшь первое задание у палача, живодера или сторожа)" }
+		]
+	},
+	{
+		category: "🔥 DLC «ЖЁСТКИЙ РЕЖИМ» (2 достижения)",
+		items: [
+			{ id: "hardcore_henry", name: "Жесткий Индро II", timing: "Конец игры", phase: "endgame", desc: "Пройти игру в жестком режиме.", warning: "⚠️ Требует ОТДЕЛЬНОГО прохождения! Нельзя использовать сохранения из обычной игры!", save_point: "💾 Создай НОВОЕ ИГРУ с включённым жёстким режимом (в настройках нового прохождения)", missable: true },
+			{ id: "against_all_odds", name: "Вопреки всему", timing: "Конец игры", phase: "endgame", desc: "Пройти в жестком режиме со ВСЕМИ отрицательными умениями.", warning: "⚠️ САМОЕ СЛОЖНОЕ ДОСТИЖЕНИЕ! Включи ВСЕ отрицательные умения при создании персонажа!", save_point: "💾 Создай НОВОЕ ИГРУ с жёстким режимом + ВСЕ отрицательные умения (в настройках нового прохождения)", missable: true }
+		]
+	},
+    {
+        category: "🏆 ФИНАЛ",
+        items: [
+            { id: "kingdom_came", name: "И пришло Царствие (ПЛАТИНА)", timing: "После всех", phase: "endgame", desc: "Собрать все призы.", warning: "⚠️ Последнее достижение!" }
+        ]
+    }
+];
+
+let progress = JSON.parse(localStorage.getItem('kcd2_progress')) || {};
+// <!-- LAST_SYNC --> Последняя синхронизация: никогда <!-- /LAST_SYNC -->
+let currentFilter = 'all';
+
+function toggleWarning() {
+    const box = document.getElementById('warningBox');
+    const btn = document.getElementById('toggleBtn');
+    box.classList.toggle('expanded');
+    btn.textContent = box.classList.contains('expanded') ? '▲ Свернуть' : '▼ Развернуть';
+}
+
+function filterAchievements(filter) {
+    currentFilter = filter;
+    document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+    event.target.classList.add('active');
+    renderChecklist();
+}
+
+function renderChecklist() {
+    const checklist = document.getElementById('checklist');
+    checklist.innerHTML = '';
+
+    achievements.forEach(category => {
+        const filteredItems = category.items.filter(item => {
+            if (currentFilter === 'all') return true;
+            if (currentFilter === 'pending') return !progress[item.id];
+            if (currentFilter === 'missable') return item.missable;
+            if (currentFilter === 'early') return item.phase === 'early';
+            if (currentFilter === 'mid') return item.phase === 'mid';
+            if (currentFilter === 'late') return item.phase === 'late';
+            if (currentFilter === 'endgame') return item.phase === 'endgame';
+            if (currentFilter === 'dlc') return item.phase === 'dlc';
+            return true;
+        });
+
+        if (filteredItems.length === 0) return;
+
+        const categoryDiv = document.createElement('div');
+        categoryDiv.className = 'category';
+        
+        const categoryTitle = document.createElement('h3');
+        categoryTitle.textContent = category.category;
+        categoryDiv.appendChild(categoryTitle);
+
+        filteredItems.forEach(item => {
+            const achievementDiv = document.createElement('div');
+            achievementDiv.className = 'achievement';
+            achievementDiv.id = `achievement-${item.id}`;
+            
+            if (progress[item.id]) {
+                achievementDiv.classList.add('completed');
+            }
+            if (item.missable) {
+                achievementDiv.classList.add('missable');
+            }
+            if (item.save_point) {
+                achievementDiv.classList.add('requires-save');
+            }
+
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.checked = progress[item.id] || false;
+            checkbox.onchange = () => toggleAchievement(item.id);
+
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'achievement-content';
+
+            const headerDiv = document.createElement('div');
+            headerDiv.className = 'achievement-header';
+
+            const nameDiv = document.createElement('div');
+            nameDiv.className = 'achievement-name';
+            nameDiv.textContent = item.name;
+
+            const timingBadge = document.createElement('div');
+            timingBadge.className = 'timing-badge';
+            timingBadge.textContent = `📍 ${item.timing}`;
+
+            headerDiv.appendChild(nameDiv);
+            headerDiv.appendChild(timingBadge);
+
+            const descDiv = document.createElement('div');
+            descDiv.className = 'achievement-desc';
+            descDiv.textContent = item.desc;
+
+            contentDiv.appendChild(headerDiv);
+            contentDiv.appendChild(descDiv);
+
+            if (item.warning) {
+                const warningDiv = document.createElement('div');
+                warningDiv.className = 'achievement-warning';
+                warningDiv.textContent = item.warning;
+                contentDiv.appendChild(warningDiv);
+            }
+
+            if (item.save_point) {
+                const saveDiv = document.createElement('div');
+                saveDiv.className = 'achievement-save';
+                saveDiv.textContent = `💾 ${item.save_point}`;
+                contentDiv.appendChild(saveDiv);
+            }
+
+            achievementDiv.appendChild(checkbox);
+            achievementDiv.appendChild(contentDiv);
+            categoryDiv.appendChild(achievementDiv);
+        });
+
+        checklist.appendChild(categoryDiv);
+    });
+
+    updateStats();
+}
+
+function toggleAchievement(id) {
+    progress[id] = !progress[id];
+    localStorage.setItem('kcd2_progress', JSON.stringify(progress));
+    renderChecklist();
+}
+
+function updateStats() {
+    let total = 0;
+    let completed = 0;
+
+    achievements.forEach(category => {
+        category.items.forEach(item => {
+            total++;
+            if (progress[item.id]) completed++;
+        });
+    });
+
+    const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+    document.getElementById('completedCount').textContent = completed;
+    document.getElementById('totalCount').textContent = total;
+    document.getElementById('percentage').textContent = percentage + '%';
+    
+    const progressFill = document.getElementById('progressFill');
+    progressFill.style.width = percentage + '%';
+    progressFill.textContent = percentage + '%';
+}
+
+function exportProgress() {
+    const data = JSON.stringify(progress, null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'kcd2_progress_' + new Date().toISOString().split('T')[0] + '.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    alert('✅ Прогресс экспортирован!');
+}
+
+function importProgress() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'application/json';
+    input.onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            try {
+                progress = JSON.parse(event.target.result);
+                localStorage.setItem('kcd2_progress', JSON.stringify(progress));
+                renderChecklist();
+                alert('✅ Прогресс успешно импортирован!');
+            } catch (error) {
+                alert('❌ Ошибка при импорте файла!');
+            }
+        };
+        reader.readAsText(file);
+    };
+    input.click();
+}
+
+function resetProgress() {
+    if (confirm('⚠️ Сбросить весь прогресс?')) {
+        if (confirm('Точно-точно?')) {
+            progress = {};
+            localStorage.removeItem('kcd2_progress');
+            renderChecklist();
+            alert('🗑️ Прогресс сброшен.');
+        }
+    }
+}
+
+
+function syncFromSteam() {
+    alert("⚠️ Для синхронизации со Steam:\n\n1. Открой командную строку (cmd)\n2. Перейди в папку с трекером:\n   cd путь\\к\\папке\n3. Запусти скрипт:\n   python kcd2_tracker.py\n4. Обнови эту страницу (F5)");
+}
+
+renderChecklist();
+
+</script>
+</body>
+</html>
