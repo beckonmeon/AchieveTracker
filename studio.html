@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Редактор гайдов · AchieveTracker</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="studio.css">
+  <script type="module" src="studio.mjs"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <a id="back" class="brand" href="./">Achieve<span>Tracker</span></a>
+  <a class="studioLink" href="./">← К трекеру</a>
+  <button id="review">На проверке</button>
+</div></header>
+<main class="wrap">
+  <div class="overline">Мастерская сообщества</div>
+  <h1>Редактор гайдов</h1>
+  <p id="connection" role="status">Загружаем игры…</p>
+  <section class="start">
+    <div><label for="library">Игра или черновик</label><select id="library"></select></div>
+    <div><label for="appid">Новая игра из Steam</label><div class="pair"><input id="appid" placeholder="AppID или ссылка на игру"><button id="import">Импорт</button></div></div>
+    <button id="open">Открыть JSON</button><input id="file" type="file" accept=".json,application/json" hidden>
+  </section>
+  <div id="feedback" role="alert" hidden></div>
+  <section id="workspace" hidden>
+    <div class="tools">
+      <div><strong id="title"></strong><small id="state"></small></div>
+      <button id="resetDraft">Начать заново</button>
+      <button id="download">Скачать JSON</button>
+      <button id="preview" class="primary">Проверить гайд →</button>
+    </div>
+    <div class="tabs">
+      <button data-tab="route">Маршрут</button>
+      <button data-tab="ach">Достижения</button>
+      <button data-tab="fork">Развилки</button>
+    </div>
+    <div id="editor"></div>
+  </section>
+</main>
+<dialog id="panel">
+  <div class="between"><h2 id="heading"></h2><button id="close" aria-label="Закрыть">×</button></div>
+  <div id="message" role="alert" hidden></div>
+  <div id="sheet"></div>
+</dialog>
+</body>
+</html>

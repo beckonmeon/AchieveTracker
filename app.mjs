@@ -1,3 +1,5 @@
+import {catalog} from './catalog.mjs'
+import {webLink} from './guides.mjs'
 import {SteamClient, createState, gameKey, interval, progress, update} from './tracker.mjs'
 
 const $ = id => document.getElementById(id)
@@ -46,6 +48,14 @@ const titleOf = keys => keys.map(nameOf).join(' · ')
 const keyForProfile = () => gameKey(prefs.app,prefs.sid)
 const canNotify = 'Notification' in window && window.isSecureContext
 
+function videoLink(url) {
+  const link=node('a','▶  Видеогайд','videoLink')
+  link.href=webLink(url,true)
+  link.target='_blank'
+  link.rel='noopener noreferrer'
+  link.title='Открыть видео · '+new URL(link.href).hostname
+  return link
+}
 function selectGame() {
   ++session
   clearTimeout(timer)
@@ -59,7 +69,8 @@ function selectGame() {
   document.title = game.name + ' · AchieveTracker'
   document.querySelector('.hero').style.backgroundImage = 'url("https://cdn.akamai.steamstatic.com/steam/apps/'+prefs.app+'/library_hero.jpg")'
   $('official').href = 'https://steamcommunity.com/achievements/'+prefs.app
-  $('reference').href = game.ref
+  $('reference').href = game.ref || $('official').href
+  $('studio').href = 'studio.html?app='+prefs.app
   const owner = previousID()
   const legacy = !prefs.sid || prefs.sid === owner ? read('manual_'+prefs.app, {}) : {}
   state = read(keyForProfile(),null) || createState(game,legacy)
@@ -203,6 +214,7 @@ function guide() {
   const steps = node('ol')
   for (const line of s.steps) steps.append(node('li',line))
   out.append(steps)
+  if(s.video) out.append(videoLink(s.video))
   if (rules.length) {
     const box = node('div',null,'rules')
     for (const r of rules) {
@@ -250,7 +262,7 @@ function list() {
     const img = node('img')
     img.alt = ''
     img.loading = 'lazy'
-    img.src = 'https://cdn.akamai.steamstatic.com/steamcommunity/public/images/apps/'+prefs.app+'/'+item.icon
+    if(item.icon) img.src = 'https://cdn.akamai.steamstatic.com/steamcommunity/public/images/apps/'+prefs.app+'/'+item.icon
     img.onerror = () => {img.hidden = true}
     const body = node('div')
     body.append(node('strong',item.n))
@@ -266,7 +278,7 @@ function list() {
       if (item.hint) details.append(node('p',item.hint))
       if (item.save) details.append(node('p','Сохранение · '+item.save,'save'))
       if (item.ref) {
-        const link = node('a','Прохождение на TrueAchievements (англ.)')
+        const link = node('a','Подробнее · '+new URL(item.ref).hostname.replace(/^www\./,''))
         link.href = item.ref
         link.target = '_blank'
         link.rel = 'noopener noreferrer'
@@ -281,7 +293,9 @@ function list() {
     cb.setAttribute('aria-label',item.n)
     cb.title = steam ? 'Подтверждено в Steam' : 'Отметить вручную'
     cb.onchange = () => change({manual: cb.checked ? [...state.manual,k] : state.manual.filter(v=>v!==k)})
-    card.append(img,body,cb)
+    if (item.video) body.append(videoLink(item.video))
+    if (item.icon) card.append(img)
+    card.append(body,cb)
     container.append(card)
   }
 }
@@ -292,7 +306,8 @@ function render() {
   $('percent').textContent = percent+'%'
   document.querySelector('progress').value = percent
   $('counts').textContent = n+' из '+game.items.length+' достижений'
-  $('sources').textContent = (n === game.items.length ? 'Платина · ' : '') + 'Steam '+state.steam.length+'   ·   Вручную '+(n-state.steam.length)+'   ·   Осталось '+(game.items.length-n)
+  const seen = state.steam.filter(unlocked).length
+  $('sources').textContent = (n === game.items.length ? 'Платина · ' : '') + 'Steam '+seen+'   ·   Вручную '+(n-seen)+'   ·   Осталось '+(game.items.length-n)
   route()
   guide()
   list()
@@ -329,6 +344,7 @@ $('close').onclick = ()=>$('settings').close()
 $('refresh').onclick = sync
 $('games').onchange = e => {
   prefs.app = e.target.value
+  history.replaceState(null,'','?app='+prefs.app)
   savePrefs()
   selectGame()
 }
@@ -344,9 +360,12 @@ document.addEventListener('visibilitychange',()=>{
   if (!document.hidden && prefs.poll && game && Date.now()-lastAttempt >= interval) sync()
 })
 try {
-  const response = await fetch('./games.json',{cache:'no-cache'})
-  games = await response.json()
-  for (const id of ['1771300','379430','377160','1245620']) $('games').add(new Option(games[id].name,id))
+  const data = await catalog()
+  games = data.games
+  const order = new Set(['1771300','379430','377160','1245620',...Object.keys(games)])
+  for (const id of order) if (games[id]) $('games').add(new Option(games[id].name,id))
+  const wanted=new URLSearchParams(location.search).get('app')
+  if (Object.hasOwn(games,wanted)) prefs.app=wanted
   if (!games[prefs.app]) prefs.app='1771300'
   $('loading').hidden = true
   document.querySelector('main').hidden = false

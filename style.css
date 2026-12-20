@@ -146,3 +146,11 @@ form{display:flex;flex-direction:column;gap:14px}
 .complete{color:var(--mint)}
 .card details a{display:inline-block;color:var(--sub);margin-top:7px;font-size:13px}
 .card details a:hover{color:var(--mint)}
+.studioLink,.videoLink{font-size:14px;font-weight:600;color:var(--mint);text-decoration:none}
+.studioLink{padding:10px 6px}
+.studioLink:hover{text-decoration:underline}
+.videoLink{display:block;width:fit-content;margin:6px 0 15px;padding:8px 13px;border:1px solid #375f57;border-radius:8px;background:var(--tint)}
+.videoLink:hover{background:#234e44}
+.card .videoLink{font-size:13px;margin:6px 0 0;padding:3px 8px}
+@media(max-width:900px){.studioLink{order:4;flex:none;margin-left:auto}.picker{flex:1 1 54%;min-width:0}.picker select{max-width:100%}.brand{min-width:45%}}
+@media(max-width:600px){.studioLink{font-size:12px;padding:4px 0}.picker{flex-basis:50%}.picker select{font-size:12px;padding-left:9px;padding-right:24px;text-overflow:ellipsis}.picker svg{right:5px}}

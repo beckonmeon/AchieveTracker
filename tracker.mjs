@@ -1,3 +1,4 @@
+import {server} from './catalog.mjs'
 export const interval = 120_000
 export const gameKey = (app, sid) => 'tracker:v2:' + app + ':' + (sid || 'guest')
 
@@ -20,14 +21,15 @@ export function createState(game, legacy = {}) {
 }
 
 export function progress(game, state) {
-  const done = new Set([...state.steam, ...state.manual])
+  const known = new Set(game.items.map(i=>i.steamNum))
+  const done = new Set([...state.steam, ...state.manual].filter(k=>known.has(k)))
   const remaining = keys => keys.some(k => !done.has(k))
   const complete = branch => !remaining(branch.goals)
   const inferred = game.stages.findLast(s => s.after.some(k => done.has(k)) || (s.afterAll && !remaining(s.afterAll))) || game.stages[0]
   const current = game.stages.find(s => s.id === state.pinned) || inferred
   const rules = game.rules.filter(r => r.at.includes(current.id) && remaining(r.goals))
   const branches = current.fork?.branches.filter(b => !complete(b)) || []
-  const reload = game.stages.find(s => s.id === state.reload)
+  const reload = game.stages.find(s => s.id === state.reload && s.fork)
   return {done, current, inferred, rules, branches, reload}
 }
 
@@ -61,7 +63,7 @@ export class SteamClient {
     const request = this.#request = new AbortController()
     const timeout = setTimeout(() => request.abort(), 20000)
     try {
-      const url = new URL('https://beckonmeon.nik-van-222.workers.dev/')
+      const url = new URL(server)
       url.search = new URLSearchParams({appid:app,steamid:sid})
       const response = await fetch(url, {signal:request.signal, cache:'no-store', referrerPolicy:'no-referrer'})
       if (!response.ok) throw new Error('Сервис Steam временно недоступен.')
