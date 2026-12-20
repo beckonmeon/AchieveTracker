@@ -39,7 +39,7 @@ const client = new SteamClient()
 const prefs = read('tracker:settings', {sid:'',poll:true,notify:false,app:'1771300'})
 const savePrefs = () => write('tracker:settings', prefs)
 const labels = {stage:'На этапе', all:'Все', pending:'Осталось', miss:'Пропускаемые', extra:'Дополнения'}
-let games, game, state, view, timer, toastTimer, inFlight, lastAttempt, error, filter
+let games, game, state, view, timer, toastTimer, inFlight, error, filter
 let session = 0
 const unlocked = key => view.done.has(key)
 const nameOf = key => game.items.find(i => i.steamNum === key).n
@@ -62,7 +62,6 @@ function selectGame() {
   client.cancel()
   error = ''
   inFlight = false
-  lastAttempt = 0
   game = games[prefs.app]
   $('games').value = prefs.app
   $('game').textContent = game.name
@@ -78,7 +77,7 @@ function selectGame() {
   $('search').value = ''
   $('toast').hidden = true
   render()
-  if (prefs.sid && prefs.poll) sync()
+  if (prefs.sid && prefs.poll) scheduleSync()
 }
 
 function alertUser(message, background = false) {
@@ -110,36 +109,65 @@ function status() {
   $('refresh').hidden = !prefs.sid
   $('refresh').disabled = !!inFlight
   const time = state.updated ? new Date(state.updated).toLocaleString('ru-RU',{day:'numeric', month:'short',hour:'2-digit',minute:'2-digit'}) : ''
-  const mode = prefs.poll ? 'Автообновление каждые 2 мин' : 'Обновление по кнопке'
+  const mode = prefs.poll ? 'Автообновление каждые 5 мин' : 'Обновление по кнопке'
   $('status').className = error ? 'error' : state.updated ? 'good' : ''
   $('status').textContent = !prefs.sid ? 'Ручной режим' : inFlight ? 'Запрашиваем Steam…' :
     (error || mode) + (time ? ' · Данные на '+time : '')
   $('reset').hidden = !state.manual.length
 }
 
-async function sync() {
-  if (!prefs.sid || inFlight) return
+const throttleKey = () => 'poll:' + keyForProfile()
+const mayPoll = () => !document.hidden || (prefs.notify && canNotify && Notification.permission === 'granted')
+let gate = {}
+function readGate(){
+  const key = throttleKey()
+  return read(key, gate.key === key ? gate : {})
+}
+function storeGate(next){
+  gate = {key:throttleKey(), ...next}
+  write(gate.key,gate)
+}
+function scheduleSync() {
+  clearTimeout(timer)
+  if (!game || !prefs.sid || !prefs.poll || inFlight || !mayPoll()) return
+  const limit = readGate()
+  const due = Math.max((state.updated || 0)+interval,limit.auto || 0,limit.manual || 0)
+  timer = setTimeout(()=>sync(false),Math.max(0,due-Date.now()))
+}
+async function sync(manual = true) {
+  if (!prefs.sid || inFlight || (!manual && !mayPoll())) return
   clearTimeout(timer)
   const active = session
-  lastAttempt = Date.now()
+  const limit = readGate()
+  const now = Date.now()
+  if (now < (limit.manual || 0) || (!manual && now < (limit.auto || 0))) {
+    if (manual) alertUser('Следующее обновление доступно через '+Math.ceil((limit.manual-now)/1000)+' сек.')
+    scheduleSync()
+    return
+  }
+  storeGate({manual:now+30_000,auto:now+30_000})
   inFlight = true
   error = ''
   status()
   try {
     const steam = await client.load(prefs.app,prefs.sid,game)
     if (!steam || active !== session) return
+    storeGate({manual:Date.now()+30_000,auto:Date.now()+interval})
     if (JSON.stringify(steam) === JSON.stringify(state.steam)) {
       state.updated = Date.now()
       write(keyForProfile(),state)
     } else change({steam, updated:Date.now()})
   } catch (e) {
     if (active !== session) return
+    const failures = Math.min(3,(limit.failures || 0)+1)
+    const wait = Math.max(30_000,e.retryMs || 0)
+    storeGate({manual:Date.now()+wait,auto:Date.now()+Math.max(wait,interval*2**(failures-1)),failures})
     error = e.message
   } finally {
     if (active === session) {
       inFlight = false
       status()
-      if (prefs.poll) timer = setTimeout(sync,interval)
+      scheduleSync()
     }
   }
 }
@@ -341,7 +369,7 @@ $('disconnect').onclick = () => {
   selectGame()
 }
 $('close').onclick = ()=>$('settings').close()
-$('refresh').onclick = sync
+$('refresh').onclick = () => sync()
 $('games').onchange = e => {
   prefs.app = e.target.value
   history.replaceState(null,'','?app='+prefs.app)
@@ -356,8 +384,17 @@ $('search').oninput = () => {
   if ($('search').value && filter === 'stage') filter = 'all'
   list()
 }
-document.addEventListener('visibilitychange',()=>{
-  if (!document.hidden && prefs.poll && game && Date.now()-lastAttempt >= interval) sync()
+document.addEventListener('visibilitychange',scheduleSync)
+window.addEventListener('storage',e=>{
+  if (!game || !prefs.sid) return
+  if (e.key === keyForProfile() && e.newValue) {
+    const saved = read(e.key,null)
+    if (saved && saved.updated >= state.updated) {
+      state = saved
+      render()
+    }
+  }
+  if (e.key === throttleKey() || e.key === keyForProfile()) scheduleSync()
 })
 try {
   const data = await catalog()

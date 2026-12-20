@@ -1,5 +1,5 @@
 import {server} from './catalog.mjs'
-export const interval = 120_000
+export const interval = 300_000
 export const gameKey = (app, sid) => 'tracker:v2:' + app + ':' + (sid || 'guest')
 
 export function parseProgress(game, result) {
@@ -66,6 +66,13 @@ export class SteamClient {
       const url = new URL(server)
       url.search = new URLSearchParams({appid:app,steamid:sid})
       const response = await fetch(url, {signal:request.signal, cache:'no-store', referrerPolicy:'no-referrer'})
+      if (response.status === 429) {
+        const retry = response.headers.get('Retry-After')
+        const wait = /^\d+$/.test(retry) ? Number(retry)*1000 : Date.parse(retry)-Date.now()
+        const error = new Error('Слишком много запросов. Steam временно на паузе.')
+        error.retryMs = Number.isFinite(wait) && wait > 0 ? Math.min(wait,86_400_000) : interval
+        throw error
+      }
       if (!response.ok) throw new Error('Сервис Steam временно недоступен.')
       const result = await response.json()
       if (request === this.#request) return parseProgress(game,result)

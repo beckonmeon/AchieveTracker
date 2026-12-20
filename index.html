@@ -73,9 +73,9 @@
       <label for="sid">SteamID64</label>
       <input id="sid" required pattern="[0-9]{17}" inputmode="numeric" placeholder="17 цифр" maxlength="17" title="Введите 17 цифр SteamID64">
       <p>Откройте в Steam «Об аккаунте» и скопируйте номер под именем. Профиль и «Доступ к игровой информации» должны быть открыты.</p>
-      <label class="choice"><input type="checkbox" id="poll" checked>Обновлять каждые 2 минуты</label>
+      <label class="choice"><input type="checkbox" id="poll" checked>Обновлять каждые 5 минут</label>
       <label class="choice" id="notifRow"><input type="checkbox" id="notify">Уведомления о развилках в фоне</label>
-      <p>Пока сайт открыт, SteamID и номер выбранной игры передаются вашему Cloudflare Worker. Браузер может приостанавливать фоновые вкладки. Этап определяется приблизительно. Игра и файлы сохранений сайту недоступны.</p>
+      <p>Пока сайт открыт, SteamID и номер выбранной игры передаются вашему Cloudflare Worker. В скрытой вкладке обновления идут только при разрешённых фоновых уведомлениях. Браузер может задерживать их. Этап определяется приблизительно. Игра и файлы сохранений сайту недоступны.</p>
       <p id="privacy">Отметки и настройки хранятся в этом браузере отдельно для каждого профиля. Без Steam можно отмечать достижения вручную.</p>
       <button class="primary" type="submit">Сохранить и обновить</button>
       <button type="button" id="disconnect">Перейти в ручной режим</button>
