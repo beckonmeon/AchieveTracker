@@ -1,3 +1,5 @@
+import {discover} from './discover.mjs'
+import {compose} from './compose.mjs'
 import {catalog,api} from './catalog.mjs'
 import {appId,validateGuide,webLink,maxBytes,routeFromMilestones} from './guides.mjs'
 const $=id=>document.getElementById(id)
@@ -277,7 +279,12 @@ function preview(packet){
   const g=validateGuide(packet.guide,true)
   const pane=el('div','','preview')
   pane.append(el('h3',g.name+' · '+g.items.length+' достижений'),el('p','Steam AppID '+packet.app+' · версия '+packet.base))
-  if(g.ref)pane.append(external(g.ref,'Источник'))
+  if(g.sources?.length){
+    const refs=el('details')
+    refs.append(el('summary','Использованные руководства · '+g.sources.length))
+    for(const src of g.sources)refs.append(external(src.url,[src.name,src.author].filter(Boolean).join(' · ')))
+    pane.append(refs)
+  }else if(g.ref)pane.append(external(g.ref,'Источник'))
   const prev=data.games[packet.app]
   if(prev){
     const delta=el('details'),rows=[]
@@ -372,6 +379,60 @@ function review(){
 }
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;draw()})
 $('library').onchange=e=>load(e.target.value)
+bind('autoGuide',()=>{
+  let id=appId($('appid').value.trim()||doc.app)
+  let key='',url=''
+  const status=el('p')
+  status.setAttribute('role','status')
+  const launch=button('Найти данные и собрать',async()=>{
+    id=appId(id)
+    if(!key.trim())throw Error('Введите код автора, чтобы запустить поиск через Worker.')
+    let source=''
+    if(url.trim()){
+      const u=new URL(webLink(url.trim()))
+      source=u.searchParams.get('id')
+      if(u.hostname!=='steamcommunity.com'||!/^\/sharedfiles\/filedetails\/?$/.test(u.pathname)||!/^\d{1,15}$/.test(source))throw Error('Подойдёт ссылка на руководство Steam Community.')
+    }
+    const selected=id
+    const active=()=>status.isConnected && $('panel').open
+    const report=t=>{if(!active())throw Error('Поиск отменён.');status.textContent=t}
+    report('Проверяю игру…')
+    const original=local(selected)?.guide||data.games[selected]||(await api('/template?appid='+selected)).guide
+    const request=page=>api('/sources?appid='+selected+'&page='+page,key.trim())
+    try{
+      const {results,skipped}=await discover(selected,request,report,source)
+      if(!active())return
+      const {guide,stats,missing,warnings}=compose(original,results)
+      const packet={app:selected,base:data.revisions[selected]||0,guide}
+      const count=guide.stages.reduce((n,s)=>n+s.steps.length,0)
+      const summary=el('p','Этапов '+guide.stages.length+' · шагов '+count+' · записей по главам '+stats.locations+' · диалогов '+stats.choices+' · веток '+stats.branches)
+      const outcomes=el('div')
+      if(missing.length)outcomes.append(el('p','Не определена глава для '+missing.length+' целей. Они вынесены в отдельный раздел.','warning'))
+      if(skipped.length)outcomes.append(el('p','Недоступно источников — '+skipped.length+'.'))
+      for(const comment of warnings)outcomes.append(el('p',comment,'warning'))
+      const apply=button('Открыть в редакторе',()=>{
+        if(local(selected)&&!confirm('Заменить местный черновик? Опубликованный маршрут сохранится.'))return
+        load(selected,packet)
+        $('panel').close()
+        $('appid').value=''
+        note('Маршрут собран. Сверьте развилки и сроки с источниками. Для модерации нажмите «Проверить гайд».',true)
+      },'primary')
+      modal('Автоматический черновик · '+guide.name,summary,outcomes,preview(packet),
+        el('p','Проверьте порядок глав, условия и право на публикацию. Старый маршрут пока сохранён.'),
+        actions(apply,button('Скачать черновик',()=>download('auto-'+selected+'.json',packet))))
+    }catch(e){
+      if(!active())return
+      status.textContent=''
+      if(/неизвестный адрес|GET only|Проверьте AppID/i.test(e.message))throw Error('Для поиска руководств обновите Worker до версии с /sources.')
+      throw e
+    }
+  },'primary')
+  const optional=el('details')
+  optional.append(el('summary','Дополнительный источник · необязательно'),field('Руководство Steam Community','',v=>url=v))
+  modal('Автоматическая сборка',el('p','Выберите игру. Мастерская найдёт открытые руководства, сопоставит действия с главами и покажет черновик с условиями и развилками.'),
+    field('Steam AppID или адрес игры',id,v=>id=v),field('Код автора','',v=>key=v,{password:true}),
+    optional,status,launch)
+})
 bind('review',review)
 bind('resetDraft',()=>{
   if(confirm('Заменить локальные правки версией из каталога?')){

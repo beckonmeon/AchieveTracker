@@ -34,6 +34,7 @@ export function validateGuide(g, ready=false) {
   const ids=g.items.map(i=>i.steamNum)
   const keys=(xs)=>array(xs,ids.length) && unique(xs) && xs.every(x=>ids.includes(x))
   check(unique(stages) && unique(ids),'Найдены повторяющиеся этапы или достижения.')
+  if(g.sources!==undefined)check(array(g.sources,8) && g.sources.every(s=>s && line(s.name,500) && optional(s.author,500) && webLink(s.url)), 'Проверьте источники гайда.')
   webLink(g.ref)
   for(const i of g.items) {
     check(line(i.steamNum,256) && line(i.id,256) && line(i.steam,500) && line(i.n,500) && optional(i.d) && optional(i.hint) && optional(i.save) && stages.includes(i.stage),'Проверьте карточку «'+i.n+'».')
