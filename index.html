@@ -1,191 +1,85 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Трекер достижений</title>
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Segoe UI',sans-serif;background:linear-gradient(135deg,#1a1a2e,#16213e);color:#e0e0e0;padding:20px;min-height:100vh}
-.container{max-width:1150px;margin:0 auto}
-h1{text-align:center;color:#ffd700;margin-bottom:18px;font-size:24px;text-shadow:2px 2px 4px #000}
-.sync-panel{background:rgba(255,255,255,.08);border:1px solid rgba(255,215,0,.3);border-radius:10px;padding:16px;margin-bottom:18px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:center}
-.sync-panel select,.sync-panel input{background:rgba(0,0,0,.4);color:#fff;border:2px solid rgba(255,215,0,.4);padding:9px 13px;border-radius:8px;font-size:14px;min-width:180px}
-.sync-panel input:focus,.sync-panel select:focus{outline:none;border-color:#ffd700}
-.wbox{background:linear-gradient(135deg,#8b0000,#b22222);border:3px solid #ff3333;border-radius:10px;padding:14px;margin-bottom:18px;position:sticky;top:8px;z-index:100;max-height:60px;overflow:hidden;transition:max-height .4s;box-shadow:0 0 18px rgba(255,0,0,.4)}
-.wbox.exp{max-height:80vh}
-.whead{display:flex;justify-content:space-between;align-items:center;cursor:pointer}
-.whead h2{color:#fff;font-size:16px;text-transform:uppercase;letter-spacing:1px}
-.tbtn{background:rgba(255,255,255,.2);border:2px solid #fff;color:#fff;padding:4px 14px;border-radius:5px;cursor:pointer;font-size:13px;flex-shrink:0;margin-left:10px}
-.wcont{margin-top:14px;display:none;max-height:calc(80vh - 80px);overflow-y:auto;padding-right:10px;scrollbar-width:thin;scrollbar-color:#ffd700 rgba(0,0,0,.3)}
-.wbox.exp .wcont{display:block}
-.wcont::-webkit-scrollbar{width:10px}
-.wcont::-webkit-scrollbar-track{background:rgba(0,0,0,.3);border-radius:5px}
-.wcont::-webkit-scrollbar-thumb{background:#ffd700;border-radius:5px;border:2px solid rgba(0,0,0,.3)}
-.wi{background:rgba(0,0,0,.4);border-left:4px solid #ffff00;padding:11px;margin:7px 0;border-radius:5px}
-.wi strong{color:#ffff00;font-size:14px;display:block;margin-bottom:3px}
-.wi p{color:#fff;line-height:1.5;font-size:13px}
-.wi code{background:#000;color:#0f0;padding:2px 5px;border-radius:3px;font-family:monospace}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
-.sc{background:rgba(255,255,255,.1);border-radius:8px;padding:14px;text-align:center}
-.sn{font-size:26px;font-weight:bold;color:#ffd700}
-.sl{color:#b0b0b0;margin-top:4px;font-size:12px}
-.pbar{width:100%;height:24px;background:rgba(0,0,0,.3);border-radius:12px;overflow:hidden;margin-bottom:18px}
-.pfill{height:100%;background:linear-gradient(90deg,#4CAF50,#8BC34A);transition:width .3s;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:bold;font-size:13px;min-width:40px}
-.filters{background:rgba(255,255,255,.05);border-radius:8px;padding:13px;margin-bottom:18px}
-.fb{display:flex;gap:7px;flex-wrap:wrap}
-.fbtn{background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.2);color:#fff;padding:6px 13px;border-radius:20px;cursor:pointer;font-size:12px}
-.fbtn.active{background:#ffd700;color:#000;border-color:#ffd700}
-.cat{background:rgba(255,255,255,.05);border-radius:8px;padding:14px;margin-bottom:14px}
-.cat h3{color:#ffd700;margin-bottom:10px;font-size:16px;border-bottom:2px solid #ffd700;padding-bottom:7px}
-.ach{background:rgba(0,0,0,.3);border-radius:6px;padding:11px;margin:7px 0;display:flex;align-items:flex-start;border-left:4px solid transparent;transition:.3s}
-.ach:hover{background:rgba(0,0,0,.5);transform:translateX(3px)}
-.ach.done{background:rgba(76,175,80,.2);border-left-color:#4CAF50}
-.ach.miss{border-left-color:#ff6b6b}
-.ach input{width:20px;height:20px;margin-right:11px;cursor:pointer;flex-shrink:0;margin-top:2px}
-.ac{flex:1}
-.ah{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
-.an{font-size:15px;font-weight:bold;color:#fff}
-.ach.done .an{color:#4CAF50;text-decoration:line-through}
-.tb{background:rgba(255,215,0,.15);padding:3px 9px;border-radius:12px;font-size:11px;color:#ffd700;white-space:nowrap;flex-shrink:0}
-.ad{color:#b0b0b0;font-size:13px;line-height:1.4;margin-bottom:4px}
-.aw{color:#ff6b6b;font-size:12px;font-weight:bold;margin-bottom:3px}
-.as{color:#ffa500;font-size:12px;background:rgba(255,165,0,.1);padding:4px 8px;border-radius:4px;border-left:3px solid #ffa500}
-.controls{text-align:center;margin:18px 0}
-.btn{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;border:none;padding:9px 20px;border-radius:20px;font-size:13px;cursor:pointer;margin:4px}
-.btn:hover{transform:translateY(-2px)}
-.btn.st{background:linear-gradient(135deg,#1b2838,#2a475e);border:1px solid #66c0f4}
-.btn.dg{background:linear-gradient(135deg,#f093fb,#f5576c)}
-#st{margin-top:10px;color:#8fd3ff;font-size:13px;text-align:center}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101218">
+  <title>AchieveTracker — путь к платине</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.mjs"></script>
 </head>
 <body>
-<div class="container">
-<h1>🏆 Трекер достижений</h1>
-
-<div class="sync-panel">
-<select id="gameSel"></select>
-<input id="steamId" placeholder="SteamID64 (17 цифр)">
-<button class="btn st" id="syncBtn" onclick="sync()">🔄 Синхронизация</button>
-<button class="btn dg" onclick="resetManual()">🗑️ Сброс ручных</button>
-<div id="st">⏳ Загрузка конфига игр...</div>
-</div>
-
-<div class="wbox" id="wbox">
-<div class="whead" onclick="toggleW()">
-<h2>⚠️ КРАСНЫЕ ПРАВИЛА KCD2 — ЧИТАЙ ПЕРЕД СЕЙВОМ</h2>
-<button class="tbtn" id="tbtn">▼ Развернуть</button>
-</div>
-<div class="wcont">
-<div class="wi"><strong>🥩 «ПОСТ» — ВЕСЬ ИГРОВОЙ ПЕРИОД</strong><p>НЕЛЬЗЯ есть мясо и убивать животных (волки, кабаны, олени, зайцы). МОЖНО: хлеб, сыр, овощи, рыба. Напал зверь — беги или бей кулаками. Сохраняйся перед КАЖДЫМ приёмом пищи: <code>ПЕРЕД_ЕДОЙ</code></p></div>
-<div class="wi"><strong>⚔️ «МАСТЕР СРЕДИ МАСТЕРОВ» — до главы 22</strong><p>После квеста 22 Завиша исчезнет навсегда. Сейв в начале главы 15: <code>ПЕРЕД_ГЛАВОЙ_15</code></p></div>
-<div class="wi"><strong>💔 «ЛУЧШАЯ СВАХА» — квест на время (глава 15)</strong><p>Отложишь — Викторка исчезнет. Сейв: <code>ПЕРЕД_СВАХОЙ</code></p></div>
-<div class="wi"><strong>🚩 «ПОД КОРИЧНЕВЫМ ФЛАГОМ» — Влах только ночью 20:00–23:00</strong><p>Корчма «Вороной Жеребец». Сейв: <code>ПЕРЕД_ВЛАХОМ</code></p></div>
-<div class="wi"><strong>🔥 ЖЁСТКИЙ РЕЖИМ — отдельное прохождение</strong><p>«Hardcore Henry II» и «Against All Odds» берутся только с нового старта в жёстком режиме (+ все отрицательные черты для второй).</p></div>
-<div class="wi"><strong>💾 ЗОЛОТОЕ ПРАВИЛО СЕЙВОВ</strong><p>F5 перед: новым квестом-диалогом, мини-игрой/крафтом, выбором в диалоге, точкой невозврата. Играй на 4 слотах по кругу, имена понятные.</p></div>
-</div>
-</div>
-
-<div class="stats">
-<div class="sc"><div class="sn" id="cc">0</div><div class="sl">Выполнено</div></div>
-<div class="sc"><div class="sn" id="tc">0</div><div class="sl">Всего</div></div>
-<div class="sc"><div class="sn" id="pc">0%</div><div class="sl">Прогресс</div></div>
-</div>
-<div class="pbar"><div class="pfill" id="pf">0%</div></div>
-
-<div class="filters"><div class="fb">
-<button class="fbtn active" onclick="setF('all',this)">📋 Все</button>
-<button class="fbtn" onclick="setF('early',this)">🟢 Главы 1-12</button>
-<button class="fbtn" onclick="setF('mid',this)">🟠 Главы 15-23</button>
-<button class="fbtn" onclick="setF('late',this)">🔴 Главы 24-30</button>
-<button class="fbtn" onclick="setF('dlc',this)">🎮 DLC</button>
-<button class="fbtn" onclick="setF('miss',this)">⚠️ Пропускаемые</button>
-<button class="fbtn" onclick="setF('pending',this)">⏳ Осталось</button>
-</div></div>
-
-<div id="cl"></div>
-</div>
-
-<script>
-const WORKER="https://beckonmeon.nik-van-222.workers.dev";
-const CFG="https://raw.githubusercontent.com/beckonmeon/AchieveTracker/main/games.json";
-let GAMES={}, appid="1771300", progress={}, manual={}, filter="all";
-
-async function load(){
- try{
-  GAMES=await fetch(CFG+"?t="+Date.now()).then(r=>r.json());
-  const sel=document.getElementById("gameSel"); sel.innerHTML="";
-  for(const[id,g]of Object.entries(GAMES)){const o=document.createElement("option");o.value=id;o.textContent=g.name;sel.appendChild(o);}
-  sel.onchange=()=>{appid=sel.value;loadManual();render();};
-  appid=sel.value; loadManual();
-  document.getElementById("st").textContent="✅ Конфиг загружен: "+Object.keys(GAMES).length+" игр";
-  render();
- }catch(e){document.getElementById("st").textContent="❌ Не загрузился games.json: "+e.message;}
-}
-function loadManual(){manual=JSON.parse(localStorage.getItem("manual_"+appid)||"{}");}
-function saveManual(){localStorage.setItem("manual_"+appid,JSON.stringify(manual));}
-
-async function sync(){
- const sid=document.getElementById("steamId").value.trim();
- if(!/^\d{17}$/.test(sid)){alert("Введи SteamID64 (17 цифр). Узнай на steamid.io");return;}
- localStorage.setItem("last_sid",sid);
- const b=document.getElementById("syncBtn");b.disabled=true;b.textContent="⏳...";
- document.getElementById("st").textContent="🔄 Запрос к Steam...";
- try{
-  const d=await fetch(WORKER+"/?appid="+appid+"&steamid="+sid).then(r=>r.json());
-  if(!d.ok){alert("Ошибка: "+(d.error||d.caught));b.disabled=false;b.textContent="🔄 Синхронизация";return;}
-  const norm={};for(const k in d.progress)norm[k.trim()]=d.progress[k];
-  progress={};let n=0;
-  for(const cat of GAMES[appid].categories)for(const it of cat.items){
-   const s=norm[(it.steam||"").trim()];
-   progress[it.id]=!!s||!!manual[it.id];
-   if(s)n++;
-  }
-  document.getElementById("st").textContent="✅ Синхронизировано: "+n+" ачивок Steam ("+new Date().toLocaleString("ru")+")";
-  render();
- }catch(e){alert("Сеть: "+e.message);}
- b.disabled=false;b.textContent="🔄 Синхронизация";
-}
-function toggle(id){manual[id]=!manual[id];saveManual();progress[id]=!progress[id];render();}
-function resetManual(){if(confirm("Сбросить РУЧНЫЕ галки для этой игры? (Steam-галки обновятся при синхронизации)")){manual={};saveManual();progress={};render();}}
-function toggleW(){const b=document.getElementById("wbox");b.classList.toggle("exp");document.getElementById("tbtn").textContent=b.classList.contains("exp")?"▲ Свернуть":"▼ Развернуть";}
-function setF(f,btn){filter=f;document.querySelectorAll(".fbtn").forEach(x=>x.classList.remove("active"));btn.classList.add("active");render();}
-function match(it){if(filter==="all")return true;if(filter==="pending")return !progress[it.id];if(filter==="miss")return !!it.m;return it.p===filter;}
-
-function render(){
- const c=document.getElementById("cl");c.innerHTML="";
- const cats=(GAMES[appid]&&GAMES[appid].categories)||[];
- if(!cats.length){c.innerHTML="<p style='text-align:center;color:#b0b0b0;padding:30px'>Для этой игры карточки ещё не заполнены. Добавь блок в games.json.</p>";updateStats();return;}
- for(const cat of cats){
-  const items=cat.items.filter(match);if(!items.length)continue;
-  const cd=document.createElement("div");cd.className="cat";
-  const h=document.createElement("h3");h.textContent=cat.c;cd.appendChild(h);
-  for(const it of items){
-   const d=document.createElement("div");d.className="ach"+(progress[it.id]?" done":"")+(it.m?" miss":"");
-   const cb=document.createElement("input");cb.type="checkbox";cb.checked=!!progress[it.id];cb.onchange=()=>toggle(it.id);
-   const w=document.createElement("div");w.className="ac";
-   const hd=document.createElement("div");hd.className="ah";
-   const nm=document.createElement("div");nm.className="an";nm.textContent=it.n;
-   const tb=document.createElement("div");tb.className="tb";tb.textContent="📍 "+it.t;
-   hd.appendChild(nm);hd.appendChild(tb);
-   const ds=document.createElement("div");ds.className="ad";ds.textContent=it.d;
-   w.appendChild(hd);w.appendChild(ds);
-   if(it.w){const x=document.createElement("div");x.className="aw";x.textContent=it.w;w.appendChild(x);}
-   if(it.s){const x=document.createElement("div");x.className="as";x.textContent=it.s;w.appendChild(x);}
-   d.appendChild(cb);d.appendChild(w);cd.appendChild(d);
-  }
-  c.appendChild(cd);
- }
- updateStats();
-}
-function updateStats(){
- let t=0,cc=0;const cats=(GAMES[appid]&&GAMES[appid].categories)||[];
- for(const cat of cats)for(const it of cat.items){t++;if(progress[it.id])cc++;}
- const p=t?Math.round(cc/t*100):0;
- document.getElementById("cc").textContent=cc;document.getElementById("tc").textContent=t;
- document.getElementById("pc").textContent=p+"%";const f=document.getElementById("pf");f.style.width=p+"%";f.textContent=p+"%";
-}
-document.getElementById("steamId").value=localStorage.getItem("last_sid")||"";
-load();
-</script>
+  <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="cup" viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0zm0 2H2c0 4 1 6 5 6m11-6h4c0 4-1 6-5 6m-5 3v4m-5 3h10m-8 0v-2h6v2"/></symbol>
+    <symbol id="steam" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 1a11 11 0 0 0-11 10l6 2.5a3 3 0 0 1 1.8-.5l3-4a4.5 4.5 0 1 1 4.5 4.5l-4.4 3.2a3.6 3.6 0 0 1-7 .9l-3.1-1.3A11 11 0 1 0 12 1Z"/><circle cx="16.3" cy="9" r="2.6"/><path d="m1 13 7 3"/><circle cx="8.5" cy="16.5" r="1.7"/></symbol>
+    <symbol id="sync" viewBox="0 0 24 24"><path d="M3 11a9 9 0 0 1 16-5l2 3m0-6v6h-6m6 4a9 9 0 0 1-16 5l-2-3m0 6v-6h6"/></symbol>
+    <symbol id="warn" viewBox="0 0 24 24"><path d="M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3Z M12 9v4m0 4h.01"/></symbol>
+    <symbol id="route" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M8 6h9a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h9"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="save" viewBox="0 0 24 24"><path d="M3 3h14l4 4v14H3Zm5 0v6h8V3M7 21v-7h10v7"/></symbol>
+  </svg>
+  <header><div class="wrap bar">
+    <div class="brand"><svg><use href="#cup"/></svg>Achieve<span>Tracker</span></div>
+    <label class="picker"><select id="games" aria-label="Игра"></select><svg><use href="#down"/></svg></label>
+    <button id="account"><svg><use href="#steam"/></svg><span>Подключить Steam</span></button>
+    <button id="refresh" title="Обновить из Steam" aria-label="Обновить из Steam" hidden><svg><use href="#sync"/></svg></button>
+  </div></header>
+  <div id="storageError" class="wrap" role="alert" hidden>Браузер заблокировал сохранение. После закрытия вкладки изменения могут пропасть.</div>
+  <div id="loading" class="wrap" role="status">Загружаем игры…</div>
+  <main class="wrap" hidden>
+    <section class="hero">
+      <div class="intro">
+        <div class="overline"><svg><use href="#cup"/></svg> Путь к платине</div>
+        <h1 id="game"></h1>
+        <div class="stats"><strong id="percent"></strong><span id="counts"></span></div>
+        <progress max="100" value="0" aria-label="Получено достижений"></progress>
+        <div id="sources"></div>
+      </div>
+    </section>
+    <div class="statusline"><span id="status" role="status"></span><button id="reset">Сбросить ручные отметки</button></div>
+    <div id="reload" role="alert" hidden></div>
+    <div class="layout">
+      <aside>
+        <div class="between"><h2><svg><use href="#route"/></svg>Этапы игры</h2><button id="autoStage" title="Оценивать этап по достижениям">Авто</button></div>
+        <nav id="timeline" aria-label="Выбрать этап игры"></nav>
+        <p id="estimate"></p>
+        <a id="reference" target="_blank" rel="noopener noreferrer">Подробный гайд</a>
+      </aside>
+      <section id="content">
+        <article>
+          <div class="overline" id="step"></div>
+          <h2 id="chapter"></h2>
+          <div id="guide"></div>
+          <button id="next">Следующий этап →</button>
+        </article>
+        <section id="list">
+          <div class="between"><h2>Достижения <span id="total"></span></h2>
+            <label class="search"><svg><use href="#find"/></svg><input id="search" type="search" placeholder="Поиск" aria-label="Поиск достижений"></label>
+          </div>
+          <div id="filters"></div>
+          <div id="cards"></div>
+        </section>
+      </section>
+    </div>
+    <footer>Данные и иллюстрации из Steam · <a id="official" target="_blank" rel="noopener noreferrer">Страница достижений</a></footer>
+  </main>
+  <dialog id="settings">
+    <form id="connect">
+      <div class="between"><h2><svg><use href="#steam"/></svg>Прогресс Steam</h2><button type="button" id="close" aria-label="Закрыть">×</button></div>
+      <label for="sid">SteamID64</label>
+      <input id="sid" required pattern="[0-9]{17}" inputmode="numeric" placeholder="17 цифр" maxlength="17" title="Введите 17 цифр SteamID64">
+      <p>Откройте в Steam «Об аккаунте» и скопируйте номер под именем. Профиль и «Доступ к игровой информации» должны быть открыты.</p>
+      <label class="choice"><input type="checkbox" id="poll" checked>Обновлять каждые 2 минуты</label>
+      <label class="choice" id="notifRow"><input type="checkbox" id="notify">Уведомления о развилках в фоне</label>
+      <p>Пока сайт открыт, SteamID и номер выбранной игры передаются вашему Cloudflare Worker. Браузер может приостанавливать фоновые вкладки. Этап определяется приблизительно. Игра и файлы сохранений сайту недоступны.</p>
+      <p id="privacy">Отметки и настройки хранятся в этом браузере отдельно для каждого профиля. Без Steam можно отмечать достижения вручную.</p>
+      <button class="primary" type="submit">Сохранить и обновить</button>
+      <button type="button" id="disconnect">Перейти в ручной режим</button>
+    </form>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
 </body>
 </html>
