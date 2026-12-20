@@ -59,7 +59,9 @@ aside h2{font-size:18px}
 #timeline button:hover{background:#232630}
 #timeline [aria-current=step]{background:var(--tint);color:var(--mint);font-weight:650}
 .num{border:1px solid #484e5c;color:var(--sub);font-size:12px;border-radius:50%;display:grid;place-items:center;flex:none;width:24px;height:24px;position:relative}
-.num svg{width:15px}
+.num svg{width:18px;height:18px;stroke-width:3}
+.num:has(svg){background:var(--mint);border-color:var(--mint)}
+.num:has(svg) svg{color:#09271f}
 [aria-current] .num{background:var(--mint);color:#112722;border-color:transparent}
 .small{color:var(--sub);font-size:12px;white-space:nowrap;margin-left:auto;font-variant-numeric:tabular-nums}
 .divider{margin:12px 9px 5px;padding-top:13px;border-top:1px solid var(--line);color:var(--sub);font-size:11px;letter-spacing:1.15px;font-weight:650;text-transform:uppercase}
@@ -99,9 +101,31 @@ article{padding:24px 26px}
 .card summary{font-size:13px;color:var(--mint);width:fit-content;margin-top:5px}
 .card details p{color:#d5dae4;margin-top:6px}
 .card details .save{color:var(--warn)}
-.card input,.choice input{width:20px;height:20px;flex-shrink:0;margin:3px 0}
-.card.done{border-color:#285244}
+.choice input{width:20px;height:20px;flex-shrink:0;margin:3px 0}
+.card input[type=checkbox]{
+  flex:none;width:28px;height:28px;margin:0;padding:0;
+  appearance:none;-webkit-appearance:none;
+  border:2px solid #8993a5;border-radius:8px;
+  background:#10141b center / 90% no-repeat;
+}
+.card input[type=checkbox]:checked{
+  border-color:var(--mint);background-color:var(--mint);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5 9.5 18 20 6' fill='none' stroke='%2309271f' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.card input[type=checkbox]:disabled{opacity:1;cursor:default}
+.card input[type=checkbox]:enabled:hover{border-color:var(--mint);box-shadow:0 0 0 4px #68e0bd27}
+.card input[type=checkbox]:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+.card.done{border-color:#397668;background:#162824}
 .done strong,.card .source{color:var(--mint)}
+.card .source{background:#21453c;border-radius:5px;padding:2px 7px;font-weight:650;width:fit-content}
+@media(pointer:coarse){
+  .card input[type=checkbox]{width:34px;height:34px}
+}
+@media(forced-colors:active){
+  .card input[type=checkbox],.card input[type=checkbox]:checked{
+    appearance:auto;-webkit-appearance:auto;background:revert;border:revert;
+  }
+}
 footer{margin:38px 0;text-align:center}
 dialog{width:min(440px,94%);padding:24px;color:var(--fg);margin:auto}
 dialog::backdrop{background:#05070bbc;backdrop-filter:blur(4px)}
